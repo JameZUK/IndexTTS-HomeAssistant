@@ -13,6 +13,8 @@ voices/
 cache/
 *.m4b
 *.webm
+# The one exception: the README demo, made with a voice derived from a CC BY-NC 4.0 dataset.
+!docs/demo/emotions-demo.mp3
 # Reference audio and auditions: recordings of real people, kept on the machine that uses them.
 /references/
 # Private deployment notes (a separate local repository).

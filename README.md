@@ -11,9 +11,52 @@ Under the hood is [IndexTTS-2](https://github.com/index-tts/index-tts), an open 
 model with unusually fine control over emotion. This project puts it behind an API Home
 Assistant already knows how to use, and adds what you need to live with it every day.
 
-![The browser console: a library of voices, each with a quality verdict, and the selected voice's waveform and measurements](docs/images/console.png)
+## Hear it
 
-<sub>The built-in console. The voices shown are demo voices made from synthetic audio.</sub>
+[![Play the demo: a smart home's very emotional morning, in one voice and nine moods](docs/demo/emotions-demo.png)](docs/demo/emotions-demo.mp4)
+
+**[▶ Watch the video](docs/demo/emotions-demo.mp4)** or **[listen to the MP3](docs/demo/emotions-demo.mp3)**:
+a smart home having a very emotional morning. One voice, nine moods, one render, with the moods
+written into the text.
+
+<details>
+<summary>The text it was given</summary>
+
+```
+[tts: emotion=calm alpha=0.8]
+Good morning. It's seven o'clock. The coffee is ready, the heating is on, and everything in the house is exactly where it should be.
+
+[tts: emotion=happy alpha=0.8]
+Oh! The washing machine has finished! Honestly, this is the best part of my day.
+
+[tts: emotion=surprised alpha=0.8]
+Wait. Somebody has opened the biscuit tin. At six in the morning? Who does that?
+
+[tts: emotion=angry alpha=0.8]
+And the fridge door has been open for forty minutes. Forty! I can hear the cheese getting warm.
+
+[tts: emotion=sad alpha=0.8]
+The cat walked past the camera eleven times today. Not once did she look at me.
+
+[tts: emotion=afraid alpha=0.8]
+There's a noise in the garage. It's probably the boiler. Please let it be the boiler.
+
+[tts: emotion=disgusted alpha=0.8]
+Someone has added pineapple pizza to the shopping list. Again.
+
+[tts: emotion=melancholic alpha=0.8]
+Sometimes I wonder what the robot vacuum dreams about. Probably the same corner of the kitchen. Forever.
+
+[tts: emotion=calm alpha=0.8]
+Anyway. Have a lovely day. I'll be right here, watching the thermostat.
+```
+
+</details>
+
+<sub>Rendered by this server on IndexTTS-2 (an RTX 2000 Ada took 103 s for the 62 s of speech), as a
+single clip, unedited apart from a level change. The voice is derived from the EARS dataset
+(speaker p008, CC BY-NC 4.0) and pitch-shifted so it isn't a copy of him; the demo files are
+CC BY-NC 4.0 too.</sub>
 
 ## What you can do
 
@@ -34,6 +77,10 @@ Assistant already knows how to use, and adds what you need to live with it every
 - **Keep every voice at the same volume,** without flattening how each one speaks.
 - **Audition everything in the browser.** A built-in console measures clips, tries voices and
   moods, and pre-renders phrases.
+
+![The browser console: a library of voices, each with a quality verdict, and the selected voice's waveform and measurements](docs/images/console.png)
+
+<sub>The built-in console. The voices shown are demo voices made from synthetic audio.</sub>
 
 ## What it looks like from Home Assistant
 
@@ -127,10 +174,12 @@ integration.
 Cloning a voice reproduces a real person, and the results are convincing. Use only recordings
 you have the right to use (your own voice, people who agree, licensed datasets), keep what you
 make private unless they agreed otherwise, and never use it to impersonate anyone. This
-repository contains no voices and no audio. [docs/references.md](docs/references.md) covers
-sourcing recordings responsibly.
+repository contains no voices, and its only audio is the demo above, made with a voice from a
+dataset licensed for it. [docs/references.md](docs/references.md) covers sourcing recordings
+responsibly.
 
-The code is MIT ([LICENSE](LICENSE)). **The model is not:** IndexTTS-2 ships under the bilibili
+The code is MIT ([LICENSE](LICENSE)). The demo files in `docs/demo/` are CC BY-NC 4.0, as
+derivatives of EARS. **The model is not:** IndexTTS-2 ships under the bilibili
 Model Use License Agreement, which is royalty-free but requires a separate licence above 100 M
 monthly active users or ¥1 bn annual revenue. Read the licence that comes with the weights.
 

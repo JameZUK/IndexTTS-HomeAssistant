@@ -11,8 +11,9 @@ A clone reproduces a real person's voice, and it is convincing. Use recordings y
 to use: your own voice, family and friends who agree, or datasets that license their speakers'
 recordings for this. Keep what you make private unless the person agreed otherwise.
 
-- **No audio is committed to this repository.** `.gitignore` excludes audio at any depth, and the
-  `references/` directory entirely.
+- **No reference audio is committed to this repository.** `.gitignore` excludes audio at any
+  depth, and the `references/` directory entirely. The one exception is the README demo, whose
+  voice comes from EARS (below).
 - **Keep a private record of where every reference came from**: the source, the offset, how it
   was edited. You will need it to rebuild a voice, and to answer for it.
 
