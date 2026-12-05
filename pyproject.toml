@@ -1,0 +1,33 @@
+[project]
+name = "indextts-api"
+version = "1.0.0"
+description = "OpenAI-compatible HTTP API for IndexTTS-2, built for Home Assistant: voice library, phrase cache, long-form joining, clips"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+# The server also needs the `indextts` package, so it runs inside the index-tts venv
+# (deploy/install.sh). scipy, which that venv has, speeds up the loudness meter.
+dependencies = [
+    "fastapi==0.120.4",
+    "uvicorn==0.38.0",
+    "python-multipart==0.0.20",
+    "soundfile==0.13.1",
+    "numpy",
+]
+
+[project.urls]
+Homepage = "https://github.com/JameZUK/IndexTTS-HomeAssistant"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.setuptools.package-data]
+indextts_api = ["static/*"]

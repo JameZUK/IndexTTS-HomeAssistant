@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+# Never commit voice references or rendered audio: they are recordings of real people.
+*.wav
+*.mp3
+*.m4a
+*.flac
+voices/
+cache/
+*.m4b
+*.webm
+# Reference audio and auditions: recordings of real people, kept on the machine that uses them.
+/references/
+# Private deployment notes (a separate local repository).
+/internal/

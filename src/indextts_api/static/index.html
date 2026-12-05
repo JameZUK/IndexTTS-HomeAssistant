@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Bench</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2307080a'/%3E%3Cg fill='%23ffb000'%3E%3Crect x='4' y='13' width='2' height='6'/%3E%3Crect x='8' y='9' width='2' height='14'/%3E%3Crect x='12' y='4' width='2' height='24'/%3E%3Crect x='16' y='10' width='2' height='12'/%3E%3Crect x='20' y='6' width='2' height='20'/%3E%3Crect x='24' y='12' width='2' height='8'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#07080a; --panel:#101317; --panel-2:#15191e; --rule:#272d35; --rule-hi:#39414c;
+  --text:#d6dbe1; --dim:#7d8795; --faint:#4e5661;
+  --amber:#ffb000; --amber-dim:#8a5f00;
+  --ok:#4fe08b; --warn:#ffb000; --bad:#ff5c49;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --cond:'IBM Plex Sans Condensed','Helvetica Neue',Helvetica,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--ink); color:var(--text);
+  font-family:var(--cond); font-size:15px; line-height:1.45;
+  min-height:100vh; -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 78% -10%, #16202a 0%, transparent 60%),
+    linear-gradient(transparent 0 2px, rgba(255,255,255,.012) 2px 3px);
+  background-size:auto, 100% 3px;
+}
+/* faint fixed grid, for the lab-bench feel */
+body::before{
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.45;
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,.022) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size:52px 52px;
+  mask-image:radial-gradient(ellipse at 50% 0%, #000 20%, transparent 85%);
+}
+.wrap{position:relative; z-index:1; max-width:1480px; margin:0 auto; padding:22px 20px 80px}
+
+/* ---------- head ---------- */
+header{display:flex; align-items:flex-end; gap:22px; flex-wrap:wrap;
+  border-bottom:1px solid var(--rule); padding-bottom:14px; margin-bottom:22px}
+h1{font-family:var(--cond); font-weight:700; font-size:34px; letter-spacing:-.4px;
+  margin:0; text-transform:uppercase}
+h1 .acc{color:var(--amber)}
+.sub{font-family:var(--mono); font-size:11.5px; color:var(--dim); letter-spacing:.14em;
+  text-transform:uppercase; margin-bottom:6px}
+.stats{margin-left:auto; display:flex; gap:26px; font-family:var(--mono); font-size:11.5px}
+.stat b{display:block; font-size:17px; font-weight:500; color:var(--text);
+  font-variant-numeric:tabular-nums}
+.stat span{color:var(--faint); letter-spacing:.1em; text-transform:uppercase; font-size:10px}
+.lamp{width:9px;height:9px;border-radius:50%;display:inline-block;vertical-align:1px;
+  background:var(--faint); box-shadow:0 0 0 0 transparent}
+.lamp.on{background:var(--ok); box-shadow:0 0 9px var(--ok); animation:pulse 2.6s infinite}
+.lamp.warn{background:var(--warn); box-shadow:0 0 9px var(--warn)}
+.lamp.bad{background:var(--bad); box-shadow:0 0 9px var(--bad)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+
+/* ---------- layout ---------- */
+.cols{display:grid; grid-template-columns:330px minmax(0,1fr); gap:20px; align-items:start}
+@media(max-width:1000px){.cols{grid-template-columns:1fr}}
+
+.panel{background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--rule); border-radius:3px; position:relative;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.03), 0 18px 34px -24px #000;
+  animation:rise .5s both}
+@keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+.panel>h2{margin:0; font-family:var(--mono); font-size:10.5px; font-weight:600;
+  letter-spacing:.2em; text-transform:uppercase; color:var(--dim);
+  padding:11px 14px; border-bottom:1px solid var(--rule);
+  display:flex; align-items:center; gap:9px}
+.panel>h2::before{content:''; width:3px; height:12px; background:var(--amber);
+  box-shadow:0 0 8px var(--amber-dim)}
+.panel .body{padding:14px}
+.stack>*+*{margin-top:20px}
+
+/* ---------- channel strips ---------- */
+.strip{width:100%; text-align:left; background:transparent; color:inherit; cursor:pointer;
+  border:1px solid transparent; border-bottom:1px solid var(--rule);
+  padding:11px 14px; display:grid; grid-template-columns:1fr auto; gap:3px 10px;
+  font:inherit; transition:background .14s, border-color .14s}
+.strip:last-child{border-bottom:none}
+.strip:hover{background:#1a1f26}
+.strip.sel{background:#1b2129; border-left:2px solid var(--amber); padding-left:12px}
+.strip .nm{font-family:var(--cond); font-weight:600; font-size:16.5px; letter-spacing:.1px}
+.strip .meta{grid-column:1/-1; font-family:var(--mono); font-size:10.5px; color:var(--faint);
+  letter-spacing:.04em; font-variant-numeric:tabular-nums}
+.pill{font-family:var(--mono); font-size:9.5px; font-weight:600; letter-spacing:.12em;
+  text-transform:uppercase; padding:2px 6px; border:1px solid currentColor; border-radius:2px}
+.pill.ok{color:var(--ok)} .pill.warn{color:var(--warn)} .pill.reject,.pill.bad{color:var(--bad)}
+.pill.none{color:var(--faint)}
+
+/* ---------- readout ---------- */
+.grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(168px,1fr)); gap:1px;
+  background:var(--rule)}
+.cell{background:var(--panel); padding:11px 12px}
+.cell .k{font-family:var(--mono); font-size:9.5px; letter-spacing:.14em; color:var(--faint);
+  text-transform:uppercase}
+.cell .v{font-family:var(--mono); font-size:21px; font-weight:500; margin-top:3px;
+  font-variant-numeric:tabular-nums; letter-spacing:-.5px}
+.cell .v small{font-size:11px; color:var(--dim); font-weight:400; letter-spacing:0}
+.meter{height:3px; background:#23282f; margin-top:7px; overflow:hidden}
+.meter i{display:block; height:100%; background:var(--amber); width:0;
+  transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.meter i.ok{background:var(--ok)} .meter i.bad{background:var(--bad)}
+
+canvas.wave{display:block; width:100%; height:76px; background:#0a0d10;
+  border:1px solid var(--rule)}
+
+ul.notes{margin:0; padding:0; list-style:none}
+ul.notes li{font-size:13.5px; color:var(--dim); padding:8px 0 8px 15px; position:relative;
+  border-bottom:1px dashed var(--rule)}
+ul.notes li:last-child{border-bottom:none}
+ul.notes li::before{content:'▸'; position:absolute; left:0; color:var(--amber); font-size:10px; top:10px}
+
+/* ---------- controls ---------- */
+label.f{display:block; font-family:var(--mono); font-size:9.5px; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--faint); margin:0 0 5px}
+input[type=text],input[type=number],select,textarea{
+  width:100%; background:#0a0d10; color:var(--text); border:1px solid var(--rule);
+  border-radius:2px; padding:8px 10px; font-family:var(--mono); font-size:13px;
+  transition:border-color .14s, box-shadow .14s}
+input:focus,select:focus,textarea:focus{outline:none; border-color:var(--amber);
+  box-shadow:0 0 0 1px var(--amber-dim)}
+textarea{resize:vertical; min-height:86px; line-height:1.55}
+.row{display:flex; gap:10px; flex-wrap:wrap}
+.row>*{flex:1 1 130px; min-width:0}
+button{font-family:var(--mono); font-size:11px; font-weight:600; letter-spacing:.14em;
+  text-transform:uppercase; cursor:pointer; padding:9px 15px; border-radius:2px;
+  border:1px solid var(--rule-hi); background:#1b2027; color:var(--text);
+  transition:all .14s}
+button:hover:not(:disabled){border-color:var(--amber); color:var(--amber)}
+button:disabled{opacity:.42; cursor:not-allowed}
+button.go{background:var(--amber); border-color:var(--amber); color:#1a1200}
+button.go:hover:not(:disabled){background:#ffc33d; color:#1a1200}
+button.danger:hover:not(:disabled){border-color:var(--bad); color:var(--bad)}
+.drop{border:1px dashed var(--rule-hi); border-radius:3px; padding:24px 16px;
+  text-align:center; cursor:pointer; transition:all .16s; background:#0c0f13}
+.drop:hover,.drop.over{border-color:var(--amber); background:#12161b}
+.drop b{display:block; font-family:var(--cond); font-weight:600; font-size:17px}
+.drop span{font-family:var(--mono); font-size:11px; color:var(--faint)}
+.chips{display:flex; flex-wrap:wrap; gap:5px}
+.chip{font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase;
+  padding:5px 9px; border:1px solid var(--rule); border-radius:2px; cursor:pointer;
+  color:var(--dim); background:#0d1014; transition:all .13s}
+.chip:hover{border-color:var(--rule-hi); color:var(--text)}
+.chip.on{border-color:var(--amber); color:var(--amber); background:#1a1407}
+input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:3px;
+  background:#23282f; border:none; padding:0; margin:12px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:13px; height:13px;
+  background:var(--amber); border-radius:50%; cursor:pointer; box-shadow:0 0 8px var(--amber-dim)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;background:var(--amber);
+  border:none;border-radius:50%;cursor:pointer}
+
+.msg{font-family:var(--mono); font-size:12px; padding:9px 11px; border-radius:2px;
+  border-left:2px solid var(--faint); background:#0d1014; color:var(--dim);
+  white-space:pre-wrap; word-break:break-word}
+.msg.ok{border-color:var(--ok); color:var(--ok)}
+.msg.err{border-color:var(--bad); color:var(--bad)}
+.msg.work{border-color:var(--amber); color:var(--amber)}
+.hint{font-size:12.5px; color:var(--faint); line-height:1.5}
+.spin{display:inline-block; width:9px; height:9px; border:1.5px solid var(--amber);
+  border-top-color:transparent; border-radius:50%; animation:sp .7s linear infinite;
+  vertical-align:-1px; margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+audio{width:100%; margin-top:10px; height:34px; filter:invert(.92) hue-rotate(180deg)}
+table{width:100%; border-collapse:collapse; font-family:var(--mono); font-size:11.5px}
+th,td{text-align:left; padding:6px 8px; border-bottom:1px solid var(--rule)}
+th{color:var(--faint); font-weight:600; letter-spacing:.1em; font-size:9.5px;
+  text-transform:uppercase}
+td{font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+.tag{font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--faint); border:1px solid var(--rule); padding:1px 5px; border-radius:2px}
+.tag.hit{color:var(--ok); border-color:var(--ok)}
+.tag.miss{color:var(--amber); border-color:var(--amber)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <div class="sub">IndexTTS&#8203;-2 &middot; zero-shot voice cloning</div>
+    <h1>Voice <span class="acc">Bench</span></h1>
+  </div>
+  <div class="stats" id="stats">
+    <div class="stat"><b><span class="lamp" id="lamp"></span> <span id="stState">—</span></b><span>engine</span></div>
+    <div class="stat"><b id="stVoices">—</b><span>voices</span></div>
+    <div class="stat"><b id="stCache">—</b><span>cached</span></div>
+    <div class="stat"><b id="stHit">—</b><span>hit rate</span></div>
+  </div>
+</header>
+
+<div class="cols">
+
+  <!-- ============ left: library ============ -->
+  <div class="stack">
+    <section class="panel" style="animation-delay:.02s">
+      <h2>Voice library <span id="vCount" style="margin-left:auto;color:var(--faint)"></span></h2>
+      <div id="voiceList"></div>
+    </section>
+
+    <section class="panel" style="animation-delay:.08s">
+      <h2>Phrase cache</h2>
+      <div class="body stack">
+        <div class="hint">Announcements repeat. Render them once and they return in
+          milliseconds instead of seconds.</div>
+        <div>
+          <label class="f" for="preVoice">Voice</label>
+          <select id="preVoice"></select>
+        </div>
+        <div>
+          <label class="f" for="prePhrases">Phrases &mdash; one per line</label>
+          <textarea id="prePhrases" placeholder="The back door is open.
+The washing machine has finished.
+There is someone at the front gate."></textarea>
+        </div>
+        <div class="row">
+          <button class="go" id="preGo">Pre-render</button>
+          <button class="danger" id="cacheClear">Clear cache</button>
+        </div>
+        <div id="preMsg"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ right: bench ============ -->
+  <div class="stack">
+
+    <!-- add a voice -->
+    <section class="panel" style="animation-delay:.04s">
+      <h2>Add a voice</h2>
+      <div class="body stack">
+        <div class="hint">There is no training step &mdash; the model reads the speaker
+          from the clip every time. What makes voices consistent is the reference, so it
+          gets measured before anything is saved.</div>
+
+        <div class="drop" id="drop">
+          <b id="dropName">Choose or drop an audio file</b>
+          <span>wav, mp3, m4a, flac &mdash; 6&ndash;15&thinsp;s of level, continuous speech works best</span>
+          <input type="file" id="file" accept="audio/*" class="sr">
+        </div>
+
+        <div class="row">
+          <div style="flex:2 1 180px">
+            <label class="f" for="trim">Trim</label>
+            <select id="trim">
+              <option value="auto">Automatic &mdash; pick the best window</option>
+              <option value="manual">Manual &mdash; start &amp; length</option>
+              <option value="whole">Whole clip, untrimmed</option>
+            </select>
+          </div>
+          <div id="manualFields" style="display:none; flex:2 1 180px">
+            <label class="f" for="start">Start / length (s)</label>
+            <div class="row">
+              <input type="number" id="start" value="0" min="0" step="0.5">
+              <input type="number" id="dur" value="10" min="1" step="0.5">
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <button id="analyse">Measure</button>
+        </div>
+        <div id="anMsg"></div>
+        <div id="anResult" style="display:none" class="stack">
+          <canvas class="wave" id="anWave"></canvas>
+          <div class="grid2" id="anCells"></div>
+          <ul class="notes" id="anNotes"></ul>
+          <div class="row" style="align-items:flex-end">
+            <div style="flex:2 1 200px">
+              <label class="f" for="vname">Save as</label>
+              <input type="text" id="vname" placeholder="e.g. narrator" autocomplete="off">
+            </div>
+            <div style="flex:1 1 140px">
+              <label class="f" for="vemo">Default mood</label>
+              <select id="vemo"><option value="">none</option></select>
+            </div>
+            <button class="go" id="commit">Add voice</button>
+          </div>
+          <div id="cmMsg"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- selected voice -->
+    <section class="panel" id="detail" style="display:none; animation-delay:.06s">
+      <h2><span id="dName">voice</span><span id="dPill" style="margin-left:auto"></span></h2>
+      <div class="body stack">
+        <canvas class="wave" id="dWave"></canvas>
+        <div class="grid2" id="dCells"></div>
+        <ul class="notes" id="dNotes"></ul>
+        <div class="row">
+          <button id="dPlay">Play reference</button>
+          <button class="danger" id="dDel">Delete voice</button>
+        </div>
+        <div id="dMsg"></div>
+      </div>
+    </section>
+
+    <!-- audition -->
+    <section class="panel" style="animation-delay:.1s">
+      <h2>Audition</h2>
+      <div class="body stack">
+        <div>
+          <label class="f" for="text">Text</label>
+          <textarea id="text" style="min-height:62px">The back door has been open for eleven minutes, and there is someone at the front gate.</textarea>
+        </div>
+        <div class="row">
+          <div style="flex:1 1 160px">
+            <label class="f" for="sVoice">Voice</label>
+            <select id="sVoice"></select>
+          </div>
+          <div style="flex:2 1 260px">
+            <label class="f">Mood</label>
+            <div class="chips" id="emoChips"></div>
+          </div>
+        </div>
+        <div>
+          <label class="f" for="alpha">Intensity <span id="alphaV" style="color:var(--amber)">1.00</span></label>
+          <input type="range" id="alpha" min="0" max="1" step="0.05" value="1">
+        </div>
+        <div class="row">
+          <button class="go" id="speak">Speak</button>
+          <button id="speakFresh">Bypass cache</button>
+        </div>
+        <div id="spMsg"></div>
+        <div id="spOut"></div>
+      </div>
+    </section>
+
+    <!-- cache contents -->
+    <section class="panel" style="animation-delay:.12s">
+      <h2>Cached phrases <span id="cCount" style="margin-left:auto;color:var(--faint)"></span></h2>
+      <div class="body" style="max-height:300px; overflow:auto" id="cacheBody"></div>
+    </section>
+
+  </div>
+</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const EL = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c;
+  if (x !== undefined) e.textContent = x; return e; };
+const EMOTIONS = ['happy','angry','sad','afraid','disgusted','melancholic','surprised','calm'];
+
+let voices = [], selected = null, pending = null, emotion = '', lastUrl = null;
+
+const say = (el, text, kind) => {
+  const n = $(el); n.innerHTML = '';
+  if (!text) return;
+  const d = EL('div', 'msg' + (kind ? ' ' + kind : ''));
+  if (kind === 'work') d.appendChild(EL('span', 'spin'));
+  d.appendChild(document.createTextNode(text));
+  n.appendChild(d);
+};
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) {
+    let m = r.status + ' ' + r.statusText;
+    try { const j = await r.json(); m = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail || j); }
+    catch (_) {}
+    throw new Error(m);
+  }
+  return r;
+}
+const num = (v, d = 0) => v === null || v === undefined ? '—' : Number(v).toFixed(d);
+
+/* ---------- measurement cells ---------- */
+// Each cell carries a bar whose fill says how good the value is, so a readout can be
+// skimmed without knowing what a good dBFS figure looks like.
+function cells(a, target) {
+  const scale = (v, lo, hi) => v === null || v === undefined ? null
+    : Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+  const spec = [
+    ['length', num(a.seconds, 2), 's', scale(a.seconds, 0, 15), a.seconds >= 6 && a.seconds <= 15],
+    ['bandwidth', num(a.bandwidth_hz / 1000, 1), 'kHz', scale(a.bandwidth_hz, 0, 12000), a.bandwidth_hz >= 7000],
+    ['quiet floor', num(a.quiet_level_dbfs, 1), 'dBFS', scale(-a.quiet_level_dbfs, 0, 90), a.quiet_level_dbfs <= -48],
+    ['dynamic range', num(a.dynamic_range_db, 1), 'dB', scale(a.dynamic_range_db, 0, 70), a.dynamic_range_db >= 12],
+    ['peak', num(a.peak_dbfs, 1), 'dBFS', scale(a.peak_dbfs + 60, 0, 60), a.peak_dbfs > -30],
+    ['level', num(a.rms_dbfs, 1), 'dBFS', scale(a.rms_dbfs + 60, 0, 60), true],
+    ['median pitch', num(a.pitch_median_hz, 1), 'Hz', scale(a.pitch_median_hz, 60, 260), true],
+    ['pitch spread', num(a.pitch_spread_semitones, 1), 'st', scale(a.pitch_spread_semitones, 0, 24), a.pitch_spread_semitones !== null && a.pitch_spread_semitones < 15],
+    ['clipped', num(a.clipped_pct, 3), '%', scale(a.clipped_pct, 0, 1), (a.clipped_pct || 0) <= 0.1],
+    ['rate', num(a.sample_rate), 'Hz', 1, true],
+  ];
+  target.innerHTML = '';
+  for (const [k, v, unit, frac, good] of spec) {
+    const c = EL('div', 'cell');
+    c.appendChild(EL('div', 'k', k));
+    const val = EL('div', 'v'); val.textContent = v;
+    if (unit) { const s = EL('small'); s.textContent = ' ' + unit; val.appendChild(s); }
+    c.appendChild(val);
+    const m = EL('div', 'meter'), i = EL('i');
+    i.className = good ? 'ok' : 'bad';
+    m.appendChild(i); c.appendChild(m); target.appendChild(c);
+    if (frac !== null) requestAnimationFrame(() => { i.style.width = (frac * 100).toFixed(1) + '%'; });
+  }
+}
+
+function notes(list, target) {
+  target.innerHTML = '';
+  (list || []).forEach(n => target.appendChild(EL('li', null, n)));
+}
+
+/* ---------- waveform ---------- */
+async function drawWave(canvas, blob) {
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  // centre line first, so an undecodable clip still looks deliberate
+  ctx.strokeStyle = '#272d35'; ctx.beginPath();
+  ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+  let data;
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = await ac.decodeAudioData(await blob.arrayBuffer());
+    data = buf.getChannelData(0);
+    ac.close();
+  } catch (e) { return; }
+  const step = Math.max(1, Math.floor(data.length / w));
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#ffb000'); grad.addColorStop(.5, '#ffd27a'); grad.addColorStop(1, '#ffb000');
+  ctx.fillStyle = grad;
+  for (let x = 0; x < w; x++) {
+    let min = 1, max = -1;
+    for (let i = 0; i < step; i++) {
+      const v = data[x * step + i]; if (v === undefined) break;
+      if (v < min) min = v; if (v > max) max = v;
+    }
+    const y1 = (1 - max) * h / 2, y2 = (1 - min) * h / 2;
+    ctx.fillRect(x, y1, 1, Math.max(1, y2 - y1));
+  }
+}
+
+/* ---------- library ---------- */
+function renderVoices() {
+  const list = $('#voiceList'); list.innerHTML = '';
+  $('#vCount').textContent = voices.length ? voices.length : '';
+  if (!voices.length) {
+    const b = EL('div', 'body');
+    b.appendChild(EL('div', 'hint', 'No voices yet. Measure a clip above, then add it.'));
+    list.appendChild(b);
+  }
+  for (const v of voices) {
+    const a = v.analysis || {};
+    const btn = EL('button', 'strip' + (selected === v.name ? ' sel' : ''));
+    btn.type = 'button';
+    btn.appendChild(EL('div', 'nm', v.name));
+    const verdict = v.verdict || 'none';
+    btn.appendChild(EL('div', 'pill ' + verdict, verdict === 'none' ? 'legacy' : verdict));
+    const bits = [num(v.seconds, 1) + 's'];
+    if (a.pitch_median_hz) bits.push('F0 ' + num(a.pitch_median_hz) + 'Hz');
+    if (a.bandwidth_hz) bits.push(num(a.bandwidth_hz / 1000, 1) + 'kHz');
+    if (v.default_emotion) bits.push('· ' + v.default_emotion);
+    btn.appendChild(EL('div', 'meta', bits.join('  ')));
+    btn.onclick = () => select(v.name);
+    list.appendChild(btn);
+  }
+  for (const sel of [$('#sVoice'), $('#preVoice')]) {
+    const keep = sel.value;
+    sel.innerHTML = '';
+    voices.forEach(v => { const o = EL('option', null, v.name); o.value = v.name; sel.appendChild(o); });
+    if (voices.some(v => v.name === keep)) sel.value = keep;
+  }
+}
+
+async function select(name) {
+  selected = name; renderVoices();
+  const v = voices.find(x => x.name === name); if (!v) return;
+  $('#detail').style.display = '';
+  $('#dName').textContent = name;
+  const verdict = v.verdict || 'none';
+  $('#dPill').className = 'pill ' + verdict;
+  $('#dPill').textContent = verdict === 'none' ? 'no measurements' : verdict;
+  cells(v.analysis || {}, $('#dCells'));
+  notes(v.guidance && v.guidance.length ? v.guidance
+        : ['Added before measurements were recorded — re-upload to measure it.'], $('#dNotes'));
+  say('#dMsg', '');
+  try {
+    const blob = await (await api('/v1/voices/' + name + '/sample')).blob();
+    drawWave($('#dWave'), blob);
+    $('#dPlay').onclick = () => { new Audio(URL.createObjectURL(blob)).play(); };
+  } catch (e) { say('#dMsg', 'could not load the reference: ' + e.message, 'err'); }
+  $('#dDel').onclick = async () => {
+    if (!confirm('Delete the voice "' + name + '" and its cached phrases?\n\nThe reference clip is removed from the server. This cannot be undone.')) return;
+    try {
+      const r = await (await api('/v1/voices/' + name, { method: 'DELETE' })).json();
+      say('#dMsg', 'deleted; ' + r.cache_entries_cleared + ' cached phrase(s) cleared', 'ok');
+      $('#detail').style.display = 'none'; selected = null;
+      await refresh();
+    } catch (e) { say('#dMsg', e.message, 'err'); }
+  };
+}
+
+/* ---------- add a voice ---------- */
+$('#trim').onchange = () => {
+  $('#manualFields').style.display = $('#trim').value === 'manual' ? '' : 'none';
+};
+$('#drop').onclick = () => $('#file').click();
+$('#file').onchange = () => {
+  const f = $('#file').files[0];
+  $('#dropName').textContent = f ? f.name : 'Choose or drop an audio file';
+};
+['dragover', 'dragenter'].forEach(ev => $('#drop').addEventListener(ev, e => {
+  e.preventDefault(); $('#drop').classList.add('over');
+}));
+['dragleave', 'drop'].forEach(ev => $('#drop').addEventListener(ev, e => {
+  e.preventDefault(); $('#drop').classList.remove('over');
+}));
+$('#drop').addEventListener('drop', e => {
+  const f = e.dataTransfer.files[0];
+  if (f) { $('#file').files = e.dataTransfer.files; $('#dropName').textContent = f.name; }
+});
+
+function trimForm(fd) {
+  const mode = $('#trim').value;
+  fd.append('auto_trim', mode === 'auto' ? 'true' : 'false');
+  if (mode === 'manual') {
+    fd.append('start', $('#start').value || '0');
+    fd.append('duration', $('#dur').value || '10');
+  }
+}
+
+$('#analyse').onclick = async () => {
+  const f = $('#file').files[0];
+  if (!f) { say('#anMsg', 'choose a file first', 'err'); return; }
+  const fd = new FormData(); fd.append('voice_file', f); trimForm(fd);
+  say('#anMsg', 'measuring ' + f.name + ' …', 'work');
+  $('#analyse').disabled = true;
+  try {
+    const d = await (await api('/v1/voices/analyze', { method: 'POST', body: fd })).json();
+    pending = { file: f };
+    const a = d.analysis_after_normalisation || d.analysis_after_trim || d.analysis_as_uploaded;
+    cells(a, $('#anCells'));
+    const ns = (d.guidance || []).slice();
+    if (d.auto_trim && d.auto_trim.method === 'best-window')
+      ns.unshift('Automatic window ' + d.auto_trim.from_s + '–' + d.auto_trim.to_s +
+                 's of the clip: ' + d.auto_trim.reason + '.');
+    notes(ns, $('#anNotes'));
+    $('#anResult').style.display = '';
+    const kind = d.verdict === 'ok' ? 'ok' : d.verdict === 'reject' ? 'err' : 'work';
+    say('#anMsg', 'verdict: ' + d.verdict, kind === 'work' ? '' : kind);
+    if (!$('#vname').value)
+      $('#vname').value = f.name.replace(/\.[^.]+$/, '').toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+    drawWave($('#anWave'), f);
+  } catch (e) { say('#anMsg', e.message, 'err'); $('#anResult').style.display = 'none'; }
+  finally { $('#analyse').disabled = false; }
+};
+
+$('#commit').onclick = async () => {
+  if (!pending) return;
+  const name = $('#vname').value.trim();
+  if (!name) { say('#cmMsg', 'give the voice a name', 'err'); return; }
+  const fd = new FormData();
+  fd.append('voice_file', pending.file); fd.append('voice_name', name); trimForm(fd);
+  if ($('#vemo').value) fd.append('default_emotion', $('#vemo').value);
+  if (voices.some(v => v.name === name)) {
+    if (!confirm('"' + name + '" already exists.\n\nReplace it? Its cached phrases will be cleared so nothing is served in the old voice.')) return;
+    fd.append('overwrite', 'true');
+  }
+  say('#cmMsg', 'adding …', 'work'); $('#commit').disabled = true;
+  try {
+    const r = await (await api('/v1/voices', { method: 'POST', body: fd })).json();
+    say('#cmMsg', 'added "' + r.voice.name + '" — ' + r.voice.seconds + 's, verdict ' + r.voice.verdict, 'ok');
+    $('#anResult').style.display = 'none'; $('#file').value = '';
+    $('#dropName').textContent = 'Choose or drop an audio file'; $('#vname').value = '';
+    await refresh(); select(r.voice.name);
+  } catch (e) { say('#cmMsg', e.message, 'err'); }
+  finally { $('#commit').disabled = false; }
+};
+
+/* ---------- audition ---------- */
+const chips = $('#emoChips');
+['', ...EMOTIONS].forEach(e => {
+  const c = EL('div', 'chip' + (e === '' ? ' on' : ''), e === '' ? 'neutral' : e);
+  c.onclick = () => {
+    emotion = e;
+    [...chips.children].forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+  };
+  chips.appendChild(c);
+});
+EMOTIONS.forEach(e => { const o = EL('option', null, e); o.value = e; $('#vemo').appendChild(o); });
+$('#alpha').oninput = () => { $('#alphaV').textContent = Number($('#alpha').value).toFixed(2); };
+
+async function speak(useCache) {
+  const text = $('#text').value.trim();
+  if (!text) { say('#spMsg', 'nothing to say', 'err'); return; }
+  if (!$('#sVoice').value) { say('#spMsg', 'add a voice first', 'err'); return; }
+  const body = { input: text, voice: $('#sVoice').value, use_cache: useCache };
+  if (emotion) { body.emotion = emotion; body.emo_alpha = Number($('#alpha').value); }
+  say('#spMsg', 'synthesising — around 6–10 s on a cache miss …', 'work');
+  $('#speak').disabled = $('#speakFresh').disabled = true;
+  $('#spOut').innerHTML = '';
+  try {
+    const r = await api('/v1/audio/speech', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body) });
+    const cache = r.headers.get('x-cache') || '—';
+    const synth = r.headers.get('x-synth-seconds'), rtf = r.headers.get('x-rtf');
+    const blob = await r.blob();
+    if (lastUrl) URL.revokeObjectURL(lastUrl);
+    lastUrl = URL.createObjectURL(blob);
+    const line = EL('div', 'msg ok');
+    line.append(document.createTextNode(
+      'synth ' + Number(synth).toFixed(2) + 's · rtf ' + rtf + ' · '));
+    line.appendChild(EL('span', 'tag ' + (cache === 'hit' ? 'hit' : 'miss'), cache));
+    $('#spMsg').innerHTML = ''; $('#spMsg').appendChild(line);
+    const au = EL('audio'); au.controls = true; au.src = lastUrl; au.autoplay = true;
+    $('#spOut').appendChild(au);
+    loadCache();
+  } catch (e) { say('#spMsg', e.message, 'err'); }
+  finally { $('#speak').disabled = $('#speakFresh').disabled = false; }
+}
+$('#speak').onclick = () => speak(true);
+$('#speakFresh').onclick = () => speak(false);
+
+/* ---------- prerender & cache ---------- */
+$('#preGo').onclick = async () => {
+  const phrases = $('#prePhrases').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (!phrases.length) { say('#preMsg', 'add some phrases, one per line', 'err'); return; }
+  if (!$('#preVoice').value) { say('#preMsg', 'add a voice first', 'err'); return; }
+  say('#preMsg', 'rendering ' + phrases.length + ' phrase(s) — roughly ' +
+      Math.ceil(phrases.length * 6) + 's …', 'work');
+  $('#preGo').disabled = true;
+  try {
+    const r = await (await api('/v1/prerender', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ voice: $('#preVoice').value, phrases }) })).json();
+    let m = 'rendered ' + r.rendered + ', already cached ' + r.already_cached +
+            ', ' + r.synthesis_seconds + 's of synthesis';
+    if (r.failed && r.failed.length) m += '\nfailed: ' + r.failed.length;
+    say('#preMsg', m, r.failed && r.failed.length ? 'err' : 'ok');
+    loadCache(); loadHealth();
+  } catch (e) { say('#preMsg', e.message, 'err'); }
+  finally { $('#preGo').disabled = false; }
+};
+
+$('#cacheClear').onclick = async () => {
+  const v = $('#preVoice').value;
+  if (!confirm('Clear cached phrases for "' + v + '"?\n\nThey will be re-synthesised on demand, which takes seconds each.')) return;
+  try {
+    const r = await (await api('/v1/cache?voice=' + encodeURIComponent(v), { method: 'DELETE' })).json();
+    say('#preMsg', 'cleared ' + r.cleared + ' entry/entries', 'ok');
+    loadCache(); loadHealth();
+  } catch (e) { say('#preMsg', e.message, 'err'); }
+};
+
+async function loadCache() {
+  try {
+    const d = await (await api('/v1/cache')).json();
+    $('#cCount').textContent = d.stats.entries || '';
+    const b = $('#cacheBody'); b.innerHTML = '';
+    if (!d.entries.length) { b.appendChild(EL('div', 'hint', 'Nothing cached yet.')); return; }
+    const t = EL('table');
+    const hr = EL('tr');
+    ['voice', 'mood', 'phrase', 'size'].forEach(h => hr.appendChild(EL('th', null, h)));
+    t.appendChild(hr);
+    // Without the mood column, one phrase cached in three moods looks like three
+    // identical rows and the cache appears to be duplicating work.
+    const moodOf = p => {
+      if (!p) return '—';
+      if (p.use_emo_text) return 'text';
+      const v = p.emo_vector;
+      if (!v) return 'neutral';
+      const i = v.indexOf(Math.max(...v));
+      return Math.max(...v) > 0 ? EMOTIONS[i] + (p.emo_alpha !== undefined && p.emo_alpha < 1
+             ? ' ' + Number(p.emo_alpha).toFixed(2) : '') : 'neutral';
+    };
+    d.entries.sort((a, b2) => (a.voice + (a.text || '')).localeCompare(b2.voice + (b2.text || '')));
+    for (const e of d.entries) {
+      const tr = EL('tr');
+      tr.appendChild(EL('td', null, e.voice));
+      const md = EL('td', null, moodOf(e.params));
+      md.style.color = 'var(--amber)'; md.style.whiteSpace = 'nowrap';
+      tr.appendChild(md);
+      // long one-off text (briefings) is not listed: /v1/cache has no auth
+      const td = EL('td', null, e.text ?? '(' + e.chars + ' characters, not listed)'); td.style.color = 'var(--dim)';
+      tr.appendChild(td);
+      tr.appendChild(EL('td', null, (e.bytes / 1024).toFixed(0) + 'k'));
+      t.appendChild(tr);
+    }
+    b.appendChild(t);
+  } catch (e) { $('#cacheBody').innerHTML = ''; }
+}
+
+async function loadHealth() {
+  try {
+    const r = await fetch('/health');
+    const d = await r.json();
+    $('#lamp').className = 'lamp ' + (d.model_loaded ? 'on' : d.state === 'error' ? 'bad' : 'warn');
+    $('#stState').textContent = d.busy ? 'busy' : d.state;
+    $('#stVoices').textContent = (d.voices || []).length;
+    const c = d.cache || {};
+    $('#stCache').textContent = c.entries === undefined ? '—' : c.entries;
+    const tot = (c.hits || 0) + (c.misses || 0);
+    $('#stHit').textContent = tot ? Math.round(100 * c.hits / tot) + '%' : '—';
+  } catch (e) {
+    $('#lamp').className = 'lamp bad'; $('#stState').textContent = 'unreachable';
+  }
+}
+
+async function refresh() {
+  try {
+    const d = await (await api('/v1/voices')).json();
+    voices = d.voices.filter(v => v.exists !== false);
+    renderVoices();
+  } catch (e) {}
+  loadHealth(); loadCache();
+}
+
+refresh();
+setInterval(loadHealth, 10000);
+window.addEventListener('resize', () => {
+  if (selected) { const v = voices.find(x => x.name === selected); if (v) select(v.name); }
+});
+</script>
+</body>
+</html>

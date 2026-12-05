@@ -1,0 +1,40 @@
+[Unit]
+Description=IndexTTS OpenAI-compatible TTS API (IndexTTS-2)
+After=network-online.target
+Wants=network-online.target
+
+# A template: deploy/install.sh fills in @USER@, @GROUP@, @HOME@, @INDEX_TTS_DIR@ and @PORT@.
+[Service]
+Type=simple
+User=@USER@
+Group=@GROUP@
+WorkingDirectory=@INDEX_TTS_DIR@
+# IndexTTS-2. 2.5 is faster but turns British voices American (upstream #794); the README
+# says how to switch, and each version keeps its own cache keys.
+Environment=INDEXTTS_VERSION=2
+# "none" = each voice's own delivery. A [tts: emotion=...] directive can still ask for one.
+Environment=INDEXTTS_DEFAULT_EMOTION=none
+Environment=INDEXTTS_VOICE_DIR=@HOME@/indextts-voices
+Environment=INDEXTTS_CACHE_DIR=@HOME@/indextts-cache
+Environment=INDEXTTS_FP16=1
+# 0 keeps the model resident (~7.5 GB of VRAM with QwenEmotion) for lowest latency. Set e.g. 900 to release
+# the GPU after 15 minutes idle, at the cost of a ~25-45 s reload on the next request.
+Environment=INDEXTTS_IDLE_UNLOAD_S=0
+Environment=INDEXTTS_PHRASE_CACHE=1
+# Text longer than this is cached only when a request asks (use_cache: true). The Wyoming
+# bridge never does, so one-off briefings and reports don't pile up in the cache.
+Environment=INDEXTTS_CACHE_MAX_CHARS=400
+# Clip slots: background renders played later from /v1/clips/<id>.wav (docs/clip-slots.md).
+Environment=INDEXTTS_CLIPS_DIR=@HOME@/indextts-clips
+# IndexTTS prints its timings with print(); unbuffered, they reach the journal when they
+# happen instead of in the next request's window.
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+ExecStart=@INDEX_TTS_DIR@/.venv/bin/python -m uvicorn indextts_api.app:app --host 0.0.0.0 --port @PORT@
+Restart=on-failure
+RestartSec=10
+# The model load alone can take 45 s; do not let systemd decide it has hung.
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target
